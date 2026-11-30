@@ -3,117 +3,146 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    Rigidbody2D rb;
+    // Debug.DrawRay(transform.position, Vector3.down * 1f, Color.red);
 
-    public float moveSpeed = 3f;
-
-    public float jumpForce = 5f;
     public enum FacingDirection
     {
         left, right
     }
 
-    FacingDirection tempDirection = FacingDirection.right;
+    [Header("References")]
+    public Rigidbody2D body2D;
 
-    bool isWalking;
+    [Header("Horizontal")]
+    public float maxSpeed = 5f;
+    public float accelerationTime = 0.25f;
+    public float decelerationTime = 0.15f;
 
-    bool isGrounded;
+    [Header("Vertical")]
+    public float apexHeight = 3f;
+    public float apexTime = 0.5f;
+
+    [Header("Ground Checking")]
+    public Vector2 groundCheckOffset = new(0f, -0.65f);
+    public Vector2 groundCheckSize = new(0.5f, 0.1f);
+    public LayerMask groundCheckMask;
+
+    private float acceleration;
+    private float deceleration;
+    private Vector2 velocity;
+
+    private float gravity;
+    private float jumpVelocity;
+    private float terminalVelocity;
+
+    private FacingDirection facingDirection = FacingDirection.right;
+    private bool isGrounded = false;
+    private bool isJumping = false;
+
+    private Keyboard keyboard;
 
     void Start()
     {
-        rb = GetComponent<Rigidbody2D>();
+        body2D.gravityScale = 0;
+
+        acceleration = maxSpeed / accelerationTime;
+        deceleration = maxSpeed / decelerationTime;
+
+        gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
+        jumpVelocity = 2 * apexHeight / apexTime;
+        terminalVelocity = -2 * jumpVelocity;
+
+        keyboard = Keyboard.current;
     }
 
     void Update()
     {
-        
-        Vector2 playerInput = new Vector2();
+        CheckForGround();
 
-        // The input from the player needs to be determined and
-        // then passed in the to the MovementUpdate which should
-        // manage the actual movement of the character.
-        if (isGrounded && Keyboard.current.wKey.wasPressedThisFrame || isGrounded && Keyboard.current.upArrowKey.wasPressedThisFrame)
+        Vector2 playerInput = new();
+
+        if (keyboard.aKey.isPressed)
         {
-            playerInput.y = 1;
+            playerInput.x += -1;
+            facingDirection = FacingDirection.left;
         }
-        if (Keyboard.current.aKey.isPressed || Keyboard.current.leftArrowKey.isPressed)
+
+        if (keyboard.dKey.isPressed)
         {
-            playerInput.x = -1;
+            playerInput.x += 1;
+            facingDirection = FacingDirection.right;
         }
-        if (Keyboard.current.dKey.isPressed || Keyboard.current.rightArrowKey.isPressed)
+
+        if (keyboard.spaceKey.wasPressedThisFrame && isGrounded)
         {
-            playerInput.x = 1;
+            isJumping = true;
         }
 
         MovementUpdate(playerInput);
+        Debug.Log("Calculated velocity: " + velocity.x);
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
-        rb.linearVelocity = new Vector2(playerInput.x * moveSpeed,rb.linearVelocity.y);
-
-        isWalking = playerInput.x != 0;
-
-        if (playerInput.y > 0)
+        if (playerInput.x != 0)
         {
-            rb.AddForce(Vector2.up * jumpForce, ForceMode2D.Impulse);
+            velocity.x += acceleration * playerInput.x * Time.deltaTime;
+            velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
         }
-
-        if (playerInput.x < 0)
+        else
         {
-            tempDirection = FacingDirection.left;
-        }
-
-        if (playerInput.x > 0)
-        {
-            tempDirection = FacingDirection.right;
-        }
-
-    }
-
-    void OnCollisionEnter2D(Collision2D collision)
-    {
-        if (collision.gameObject.CompareTag("Ground"))
-        {
-            isGrounded = true;
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, deceleration * Time.deltaTime);
         }
     }
 
-    void OnCollisionExit2D(Collision2D collision)
+    private void FixedUpdate()
     {
-        if (collision.gameObject.CompareTag("Ground"))
+        if (!isGrounded)
         {
-            isGrounded = false;
+            velocity.y += gravity * Time.fixedDeltaTime;
+            velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
         }
+        else
+        {
+            velocity.y = 0;
+        }
+
+        if (isJumping)
+        {
+            isJumping = false;
+            velocity.y = jumpVelocity;
+        }
+
+        body2D.linearVelocity = velocity;
+    }
+
+    private void CheckForGround()
+    {
+        isGrounded = Physics2D.OverlapBox(
+            transform.position + (Vector3)groundCheckOffset,
+            groundCheckSize,
+            0,
+            groundCheckMask);
     }
 
     public bool IsWalking()
     {
-        if (isWalking)
-        {
-            return true;
-        }
-
-        return false;
+        return velocity.x != 0;
     }
+
     public bool IsGrounded()
     {
-        if (isGrounded)
-        {
-            return true;
-        }
-
-        return false;
+        return isGrounded;
     }
 
     public FacingDirection GetFacingDirection()
     {
-
-        if (tempDirection == FacingDirection.right)
-        {
-            return FacingDirection.right;
-        }
-
-        return FacingDirection.left;
+        return facingDirection;
     }
+
+    public void OnDrawGizmos()
+    {
+        Gizmos.DrawWireCube(transform.position + (Vector3)groundCheckOffset, groundCheckSize);
+    }
+    
 }
