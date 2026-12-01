@@ -21,6 +21,7 @@ public class PlayerController : MonoBehaviour
     [Header("Vertical")]
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
+    public float coyoteTime = 0.15f;
 
     [Header("Ground Checking")]
     public Vector2 groundCheckOffset = new(0f, -0.65f);
@@ -34,6 +35,7 @@ public class PlayerController : MonoBehaviour
     private float gravity;
     private float jumpVelocity;
     private float terminalVelocity;
+    private float coyoteTimeCounter;
 
     private FacingDirection facingDirection = FacingDirection.right;
     private bool isGrounded = false;
@@ -59,6 +61,15 @@ public class PlayerController : MonoBehaviour
     {
         CheckForGround();
 
+        if (isGrounded)
+        {
+            coyoteTimeCounter = coyoteTime;
+        }
+        else
+        {
+            coyoteTimeCounter -= Time.deltaTime;
+        }
+
         Vector2 playerInput = new();
 
         if (keyboard.aKey.isPressed)
@@ -73,9 +84,10 @@ public class PlayerController : MonoBehaviour
             facingDirection = FacingDirection.right;
         }
 
-        if (keyboard.spaceKey.wasPressedThisFrame && isGrounded)
+        if (keyboard.spaceKey.wasPressedThisFrame && (isGrounded|| coyoteTimeCounter > 0f))
         {
             isJumping = true;
+            coyoteTimeCounter = 0f;
         }
 
         MovementUpdate(playerInput);
