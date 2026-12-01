@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerVisuals : MonoBehaviour
 {
@@ -8,6 +9,7 @@ public class PlayerVisuals : MonoBehaviour
 
     private readonly int isWalkingHash = Animator.StringToHash("IsWalking");
     private readonly int isGroundedHash = Animator.StringToHash("IsGrounded");
+    //private readonly bool Die = Animator.StringToHash("IsGrounded");
 
     void Update()
     {

@@ -10,6 +10,11 @@ public class PlayerController : MonoBehaviour
         left, right
     }
 
+    public enum CharacterState
+    {
+        idle, walking, jumping, dead
+    }
+
     [Header("References")]
     public Rigidbody2D body2D;
 
@@ -38,6 +43,8 @@ public class PlayerController : MonoBehaviour
     private float coyoteTimeCounter;
 
     private FacingDirection facingDirection = FacingDirection.right;
+    public CharacterState CurrentState { get; private set; } = CharacterState.idle;
+
     private bool isGrounded = false;
     private bool isJumping = false;
 
