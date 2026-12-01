@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,8 @@ public class PlayerController : MonoBehaviour
     public Vector2 groundCheckOffset = new(0f, -0.65f);
     public Vector2 groundCheckSize = new(0.5f, 0.1f);
     public LayerMask groundCheckMask;
+
+    public Action OnStateChanged;
 
     private float acceleration;
     private float deceleration;
@@ -68,6 +71,11 @@ public class PlayerController : MonoBehaviour
     {
         CheckForGround();
 
+        if (CurrentState == CharacterState.dead)
+        {
+            return;
+        }
+
         if (isGrounded)
         {
             coyoteTimeCounter = coyoteTime;
@@ -89,6 +97,19 @@ public class PlayerController : MonoBehaviour
         {
             playerInput.x += 1;
             facingDirection = FacingDirection.right;
+        }
+
+        if(isGrounded && playerInput.x != 0 && CurrentState!= CharacterState.walking)
+        {
+            ChangeState(CharacterState.walking);
+        }
+        else if (isGrounded && CurrentState != CharacterState.idle)
+        {
+            ChangeState(CharacterState.idle);
+        }
+        else if(CurrentState != CharacterState.jumping)
+        {
+            ChangeState(CharacterState.jumping);
         }
 
         if (keyboard.spaceKey.wasPressedThisFrame && (isGrounded|| coyoteTimeCounter > 0f))
@@ -157,6 +178,12 @@ public class PlayerController : MonoBehaviour
     public FacingDirection GetFacingDirection()
     {
         return facingDirection;
+    }
+
+    private void ChangeState(CharacterState state)
+    {
+        CurrentState = state;
+        OnStateChanged?.Invoke();
     }
 
     public void OnDrawGizmos()
