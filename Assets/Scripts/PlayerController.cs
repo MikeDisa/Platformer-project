@@ -4,8 +4,6 @@ using UnityEngine.InputSystem;
 
 public class PlayerController : MonoBehaviour
 {
-    // Debug.DrawRay(transform.position, Vector3.down * 1f, Color.red);
-
     public enum FacingDirection
     {
         left, right
@@ -13,7 +11,7 @@ public class PlayerController : MonoBehaviour
 
     public enum CharacterState
     {
-        idle, walking, jumping, dead
+        idle, walking, jumping, falling, dead
     }
 
     [Header("References")]
@@ -27,7 +25,6 @@ public class PlayerController : MonoBehaviour
     [Header("Vertical")]
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
-    public float coyoteTime = 0.15f;
 
     [Header("Ground Checking")]
     public Vector2 groundCheckOffset = new(0f, -0.65f);
@@ -38,18 +35,18 @@ public class PlayerController : MonoBehaviour
 
     private float acceleration;
     private float deceleration;
-    private Vector2 velocity;
 
     private float gravity;
     private float jumpVelocity;
     private float terminalVelocity;
-    private float coyoteTimeCounter;
 
-    private FacingDirection facingDirection = FacingDirection.right;
-    public CharacterState CurrentState { get; private set; } = CharacterState.idle;
+    private Vector2 velocity;
 
     private bool isGrounded = false;
     private bool isJumping = false;
+
+    private FacingDirection facingDirection = FacingDirection.right;
+    public CharacterState CurrentState { get; private set; }
 
     private Keyboard keyboard;
 
@@ -62,28 +59,18 @@ public class PlayerController : MonoBehaviour
 
         gravity = -2 * apexHeight / Mathf.Pow(apexTime, 2);
         jumpVelocity = 2 * apexHeight / apexTime;
-        terminalVelocity = -2 * jumpVelocity;
+        terminalVelocity = gravity;
 
         keyboard = Keyboard.current;
+
+        ChangeState(CharacterState.idle);
     }
 
     void Update()
     {
         CheckForGround();
 
-        if (CurrentState == CharacterState.dead)
-        {
-            return;
-        }
-
-        if (isGrounded)
-        {
-            coyoteTimeCounter = coyoteTime;
-        }
-        else
-        {
-            coyoteTimeCounter -= Time.deltaTime;
-        }
+        if (CurrentState == CharacterState.dead) return;
 
         Vector2 playerInput = new();
 
@@ -99,27 +86,22 @@ public class PlayerController : MonoBehaviour
             facingDirection = FacingDirection.right;
         }
 
-        if(isGrounded && playerInput.x != 0 && CurrentState!= CharacterState.walking)
-        {
-            ChangeState(CharacterState.walking);
-        }
-        else if (isGrounded && CurrentState != CharacterState.idle)
-        {
-            ChangeState(CharacterState.idle);
-        }
-        else if(CurrentState != CharacterState.jumping)
-        {
-            ChangeState(CharacterState.jumping);
-        }
-
-        if (keyboard.spaceKey.wasPressedThisFrame && (isGrounded|| coyoteTimeCounter > 0f))
+        if (keyboard.spaceKey.wasPressedThisFrame && isGrounded)
         {
             isJumping = true;
-            coyoteTimeCounter = 0f;
         }
 
         MovementUpdate(playerInput);
-        Debug.Log("Calculated velocity: " + velocity.x);
+        UpdateCharacterState();
+    }
+
+    private void UpdateCharacterState()
+    {
+        if (!isJumping && isGrounded)
+        {
+            if (velocity.x != 0) ChangeState(CharacterState.walking);
+            else ChangeState(CharacterState.idle);
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
@@ -141,6 +123,11 @@ public class PlayerController : MonoBehaviour
         {
             velocity.y += gravity * Time.fixedDeltaTime;
             velocity.y = Mathf.Clamp(velocity.y, terminalVelocity, velocity.y);
+
+            if (velocity.y > 0)
+                ChangeState(CharacterState.jumping);
+            else if (velocity.y < 0)
+                ChangeState(CharacterState.falling);
         }
         else
         {
@@ -149,8 +136,8 @@ public class PlayerController : MonoBehaviour
 
         if (isJumping)
         {
-            isJumping = false;
             velocity.y = jumpVelocity;
+            isJumping = false;
         }
 
         body2D.linearVelocity = velocity;
@@ -167,7 +154,7 @@ public class PlayerController : MonoBehaviour
 
     public bool IsWalking()
     {
-        return velocity.x != 0;
+        return CurrentState == CharacterState.walking;
     }
 
     public bool IsGrounded()
@@ -182,6 +169,9 @@ public class PlayerController : MonoBehaviour
 
     private void ChangeState(CharacterState state)
     {
+        if (CurrentState == state) return;
+
+        //print(Enum.GetName(typeof(CharacterState), state));
         CurrentState = state;
         OnStateChanged?.Invoke();
     }
@@ -190,5 +180,4 @@ public class PlayerController : MonoBehaviour
     {
         Gizmos.DrawWireCube(transform.position + (Vector3)groundCheckOffset, groundCheckSize);
     }
-    
 }

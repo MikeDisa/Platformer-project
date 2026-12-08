@@ -47,7 +47,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   animator: {fileID: 6651097673378592858}
   bodyRenderer: {fileID: 5039154979653423721}
-  playerController: {fileID: 7428298229329625348}
+  playerController: {fileID: 232993108991385404}
 --- !u!1 &7517241454012620040
 GameObject:
   m_ObjectHideFlags: 0
@@ -148,10 +148,10 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 82246069086624815}
-  - component: {fileID: 7428298229329625348}
   - component: {fileID: 6651097673378592858}
   - component: {fileID: 2785765583629223729}
   - component: {fileID: 4895623380297784224}
+  - component: {fileID: 232993108991385404}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -175,29 +175,6 @@ Transform:
   - {fileID: 873562789346203595}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7428298229329625348
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8927549095852432977}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 86a1ce42ea3e3dd44868493ae73ec06d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  body2D: {fileID: 2785765583629223729}
-  maxSpeed: 5
-  accelerationTime: 0.25
-  decelerationTime: 0.15
-  apexHeight: 3
-  apexTime: 0.5
-  groundCheckOffset: {x: 0, y: -0.65}
-  groundCheckSize: {x: 0.5, y: 0.1}
-  groundCheckMask:
-    serializedVersion: 2
-    m_Bits: 0
 --- !u!95 &6651097673378592858
 Animator:
   serializedVersion: 7
@@ -235,7 +212,7 @@ Rigidbody2D:
   m_Mass: 1
   m_LinearDamping: 0
   m_AngularDamping: 0.05
-  m_GravityScale: 1
+  m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -243,10 +220,10 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
-  m_CollisionDetection: 0
-  m_Constraints: 0
+  m_CollisionDetection: 1
+  m_Constraints: 4
 --- !u!61 &4895623380297784224
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -293,3 +270,26 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1.34}
   m_EdgeRadius: 0
+--- !u!114 &232993108991385404
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8927549095852432977}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 153538989de9f6e4386881692340642a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  body2D: {fileID: 2785765583629223729}
+  maxSpeed: 5
+  accelerationTime: 0.25
+  decelerationTime: 0.15
+  apexHeight: 3
+  apexTime: 0.5
+  groundCheckOffset: {x: 0, y: -0.65}
+  groundCheckSize: {x: 0.5, y: 0.1}
+  groundCheckMask:
+    serializedVersion: 2
+    m_Bits: 8
