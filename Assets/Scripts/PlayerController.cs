@@ -133,6 +133,10 @@ public class PlayerController : MonoBehaviour
             if (velocity.x != 0) ChangeState(CharacterState.walking);
             else ChangeState(CharacterState.idle);
         }
+        if(isJumping && !isGrounded)
+        {
+            if(velocity.y > 0) ChangeState(CharacterState.falling);
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
