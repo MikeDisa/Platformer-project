@@ -25,6 +25,8 @@ public class PlayerController : MonoBehaviour
     [Header("Vertical")]
     public float apexHeight = 3f;
     public float apexTime = 0.5f;
+    public float maxJumpHeight = 6f;
+    public float jumpChargeTime = 1f;
 
     [Header("Ground Checking")]
     public Vector2 groundCheckOffset = new(0f, -0.65f);
@@ -39,11 +41,13 @@ public class PlayerController : MonoBehaviour
     private float gravity;
     private float jumpVelocity;
     private float terminalVelocity;
+    private float jumpChargeTimer = 0f;
 
     private Vector2 velocity;
 
     private bool isGrounded = false;
     private bool isJumping = false;
+    private bool isChargingJump = false;
 
     private FacingDirection facingDirection = FacingDirection.right;
     public CharacterState CurrentState { get; private set; }
@@ -88,7 +92,34 @@ public class PlayerController : MonoBehaviour
 
         if (keyboard.spaceKey.wasPressedThisFrame && isGrounded)
         {
-            isJumping = true;
+            isChargingJump = true;
+            jumpChargeTimer = 0f;
+        }
+
+        if (isChargingJump)
+        {
+            if (!isGrounded)
+            {
+                isChargingJump = false;
+                jumpChargeTimer = 0f;
+            }
+            else if (keyboard.spaceKey.wasReleasedThisFrame)
+            {
+                float chargePercentage = Mathf.Clamp01(jumpChargeTimer / jumpChargeTime);
+
+                float chargedJumpHeight = Mathf.Lerp(apexHeight, maxJumpHeight, chargePercentage);
+
+                jumpVelocity = Mathf.Sqrt(-2f * gravity * chargedJumpHeight);
+
+                isJumping = true;
+                isChargingJump = false;
+                jumpChargeTimer = 0f;
+            }
+            else if (keyboard.spaceKey.isPressed)
+            {
+                jumpChargeTimer += Time.deltaTime;
+                jumpChargeTimer = Mathf.Min(jumpChargeTimer, jumpChargeTime);
+            }
         }
 
         MovementUpdate(playerInput);
