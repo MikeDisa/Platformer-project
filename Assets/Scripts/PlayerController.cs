@@ -38,6 +38,10 @@ public class PlayerController : MonoBehaviour
     public Vector2 groundCheckSize = new(0.5f, 0.1f);
     public LayerMask groundCheckMask;
 
+    [Header("Ice")]
+    public LayerMask iceCheckMask;
+    public float iceFriction = 0.25f;
+
     public Action OnStateChanged;
 
     private float acceleration;
@@ -57,6 +61,7 @@ public class PlayerController : MonoBehaviour
     private bool isJumping = false;
     private bool isChargingJump = false;
     private bool isDashing = false;
+    private bool isOnIce = false;
 
     private FacingDirection facingDirection = FacingDirection.right;
     public CharacterState CurrentState { get; private set; }
@@ -141,14 +146,10 @@ public class PlayerController : MonoBehaviour
     {
         if (dashCooldownTimer > 0)
         {
-            dashCooldownTimer = Mathf.Max(
-                0f, dashCooldownTimer - Time.deltaTime);
+            dashCooldownTimer = Mathf.Max(0f, dashCooldownTimer - Time.deltaTime);
         }
 
-        if (keyboard.vKey.wasPressedThisFrame &&
-            isGrounded &&
-            !isDashing &&
-            dashCooldownTimer <= 0)
+        if (keyboard.vKey.wasPressedThisFrame && isGrounded && !isDashing && dashCooldownTimer <= 0)
         {
             isDashing = true;
 
@@ -192,6 +193,13 @@ public class PlayerController : MonoBehaviour
     {
         if (isDashing) return;
 
+        float currentDeceleration = deceleration;
+
+        if (isOnIce)
+        {
+            currentDeceleration = deceleration * iceFriction;
+        }
+
         if (playerInput.x != 0)
         {
             velocity.x += acceleration * playerInput.x * Time.deltaTime;
@@ -199,7 +207,7 @@ public class PlayerController : MonoBehaviour
         }
         else
         {
-            velocity.x = Mathf.MoveTowards(velocity.x, 0, deceleration * Time.deltaTime);
+            velocity.x = Mathf.MoveTowards(velocity.x, 0, currentDeceleration * Time.deltaTime);
         }
     }
 
@@ -253,6 +261,12 @@ public class PlayerController : MonoBehaviour
             groundCheckSize,
             0,
             groundCheckMask);
+
+        isOnIce = Physics2D.OverlapBox(
+            transform.position + (Vector3)groundCheckOffset,
+            groundCheckSize,
+            0,
+            iceCheckMask);
     }
 
     public bool IsWalking()
