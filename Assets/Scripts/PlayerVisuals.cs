@@ -12,6 +12,7 @@ public class PlayerVisuals : MonoBehaviour
     private readonly int jumpingStateHash = Animator.StringToHash("Jumping");
     private readonly int deathStateHash = Animator.StringToHash("Death");
     private readonly int fallingStateHash = Animator.StringToHash("DigWarrior_falling");
+    private readonly int dashingStateHash = Animator.StringToHash("Dashing");
 
     private void OnEnable()
     {
@@ -49,6 +50,9 @@ public class PlayerVisuals : MonoBehaviour
                 break;
             case PlayerController.CharacterState.falling:
                 animator.Play(fallingStateHash);
+                break;
+            case PlayerController.CharacterState.dashing:
+                animator.Play(dashingStateHash);
                 break;
         }
     }

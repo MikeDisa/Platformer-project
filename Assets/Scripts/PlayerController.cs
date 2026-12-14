@@ -11,7 +11,7 @@ public class PlayerController : MonoBehaviour
 
     public enum CharacterState
     {
-        idle, walking, jumping, falling, dead
+        idle, walking, jumping, falling, dead, dashing
     }
 
     [Header("References")]
@@ -21,6 +21,11 @@ public class PlayerController : MonoBehaviour
     public float maxSpeed = 5f;
     public float accelerationTime = 0.25f;
     public float decelerationTime = 0.15f;
+
+    [Header("Dash")]
+    public float dashDistance = 5;
+    public float dashDuration = 0.25f;
+    public float dashCooldown = 5f;
 
     [Header("Vertical")]
     public float apexHeight = 3f;
@@ -42,12 +47,16 @@ public class PlayerController : MonoBehaviour
     private float jumpVelocity;
     private float terminalVelocity;
     private float jumpChargeTimer = 0f;
+    private float dashDurationTimer = 0f;
+    private float dashCooldownTimer = 0f;
+    private float dashVelocity = 0f;
 
     private Vector2 velocity;
 
     private bool isGrounded = false;
     private bool isJumping = false;
     private bool isChargingJump = false;
+    private bool isDashing = false;
 
     private FacingDirection facingDirection = FacingDirection.right;
     public CharacterState CurrentState { get; private set; }
@@ -77,6 +86,7 @@ public class PlayerController : MonoBehaviour
         if (CurrentState == CharacterState.dead) return;
 
         Vector2 playerInput = new();
+
 
         if (keyboard.aKey.isPressed)
         {
@@ -122,8 +132,42 @@ public class PlayerController : MonoBehaviour
             }
         }
 
+        DashUpdate();
         MovementUpdate(playerInput);
         UpdateCharacterState();
+    }
+
+    private void DashUpdate()
+    {
+        if (dashCooldownTimer > 0)
+        {
+            dashCooldownTimer = Mathf.Max(
+                0f, dashCooldownTimer - Time.deltaTime);
+        }
+
+        if (keyboard.vKey.wasPressedThisFrame &&
+            isGrounded &&
+            !isDashing &&
+            dashCooldownTimer <= 0)
+        {
+            isDashing = true;
+
+            dashDurationTimer = dashDuration;
+            dashCooldownTimer = dashCooldown;
+
+            float direction;
+
+            if (facingDirection == FacingDirection.right)
+            {
+                direction = 1f;
+            }
+            else
+            {
+                direction = -1f;
+            }
+
+            dashVelocity = (dashDistance / dashDuration) * direction;
+        }
     }
 
     private void UpdateCharacterState()
@@ -137,10 +181,17 @@ public class PlayerController : MonoBehaviour
         {
             if(velocity.y > 0) ChangeState(CharacterState.falling);
         }
+        if (isDashing)
+        {
+            ChangeState(CharacterState.dashing);
+            return;
+        }
     }
 
     private void MovementUpdate(Vector2 playerInput)
     {
+        if (isDashing) return;
+
         if (playerInput.x != 0)
         {
             velocity.x += acceleration * playerInput.x * Time.deltaTime;
@@ -173,6 +224,23 @@ public class PlayerController : MonoBehaviour
         {
             velocity.y = jumpVelocity;
             isJumping = false;
+        }
+
+        if (isDashing)
+        {
+            velocity.x = dashVelocity;
+
+            dashDurationTimer -= Time.fixedDeltaTime;
+
+            body2D.linearVelocity = velocity;
+
+            if (dashDurationTimer <= 0)
+            {
+                isDashing = false;
+                velocity.x = Mathf.Clamp(velocity.x, -maxSpeed, maxSpeed);
+            }
+
+            return;
         }
 
         body2D.linearVelocity = velocity;
